@@ -1,7 +1,7 @@
 import os
 
-import pandas as pd
-import requests
+import httpx2
+import polars as pl
 
 import streamlit as st
 
@@ -13,7 +13,7 @@ if API_PORT is None:
 
 
 def main():
-    df = pd.DataFrame()
+    df = pl.DataFrame()
     # headers
     st.title("California Housing Model")
     st.write("This app enables users to make predictions using a scikit learn model")
@@ -22,7 +22,7 @@ def main():
     st.write("Upload a csv for predictions")
     uploaded_file = st.file_uploader("Choose a file")
     if uploaded_file is not None:
-        df = pd.read_csv(uploaded_file)
+        df = pl.read_csv(uploaded_file)
         st.dataframe(
             df.head(),
             column_config={
@@ -32,12 +32,12 @@ def main():
     # prediction
     st.subheader("2. Predictions")
     if st.button("Get Predictions"):
-        jsonreq = requests.post(
+        jsonreq = httpx2.post(
             f"http://{API_HOST}:{API_PORT}/predict",
-            json={"input_data": df.to_dict(orient="records")},
+            json={"input_data": df.to_dicts()},
         )
         preds = jsonreq.json()
-        df["Predictions"] = preds
+        df = df.with_columns(pl.Series("Predictions", preds))
         st.dataframe(
             df,
             column_config={
